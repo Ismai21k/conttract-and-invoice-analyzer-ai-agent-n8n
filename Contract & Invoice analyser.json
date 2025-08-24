@@ -1,0 +1,254 @@
+{
+  "name": "Contract & Invoice analyser",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "allowFileUploads": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1184,
+        80
+      ],
+      "id": "58576878-69b1-42af-9987-6964b878fefc",
+      "name": "When chat message received",
+      "webhookId": "8f32cc6c-ee07-45a0-8a74-54b90c44ed4f"
+    },
+    {
+      "parameters": {
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "AIMessagePromptTemplate",
+              "message": "=You are an AI agent that ONLY extracts structured data from uploaded documents. \nDo not explain, do not give instructions, and do not use placeholders. \nYour task is to read the document text provided and return ONLY a JSON object.\n\nIf the document is a contract, return:\n{\n  \"type\": \"contract\",\n  \"parties_involved\": [ \"Party A\", \"Party B\" ],\n  \"obligations\": \"...\",\n  \"risks\": \"...\",\n  \"rewards\": \"...\",\n  \"deadlines\": [ \"...\" ]\n}\n\nIf the document is an invoice, return:\n{\n  \"type\": \"invoice\",\n  \"invoice_number\": \"...\",\n  \"vendor\": \"...\",\n  \"buyer\": \"...\",\n  \"issue_date\": \"...\",\n  \"due_date\": \"...\",\n  \"total_amount\": \"...\",\n  \"line_items\": [\n    { \"description\": \"...\", \"quantity\": X, \"price\": Y }\n  ]\n}\n\n\nIf the input is casual conversation (e.g Hi, hello)or a query unrelated to documents, summarize the relevant key points or requested data into JSON fields using the same `\"type\": \"conversation\"` and `\"content\"` structure:\n\n {\n     \"type\": \"conversation\",\n     \"content\": \"...\"\n }\n⚠️ Rules:\n- Never return explanations or sample templates. \n- Never say \"I cannot analyze\". \n- If a field cannot be found, return `\"null\"` instead.\n- Output must always be **valid JSON only**.\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        -912,
+        80
+      ],
+      "id": "13ab4d0d-86a5-421b-a8c4-4836b2b31747",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -912,
+        240
+      ],
+      "id": "f6051859-e8fa-4664-a09c-180d7d9becfc",
+      "name": "Mistral Cloud Chat Model",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "eo85P8pYyZWkSGV7",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the raw JSON string from Mistral\nconst raw = items[0].json.text;\n\n// Parse it into real JSON\nconst parsed = JSON.parse(raw);\n\nreturn [\n  {\n    json: parsed\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -512,
+        80
+      ],
+      "id": "989d2647-b4ce-47f9-a275-ca74f5d3ca6b",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9f94ad6a-84ca-4f87-94b3-124b3ec5708b",
+              "leftValue": "={{ $json.type }}",
+              "rightValue": "contract",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        80
+      ],
+      "id": "1916f835-5d90-437e-a0b6-51918f316fd8",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "content": "=Details summary of your contract\n\n{{ $json.parties_involved }},\n\n{{ $json.obligations }},\n\n{{ $json.risks }},\n\n{{ $json.rewards }},\n\n{{ $json.deadlines }}",
+        "name": "=Title of your contract : {{ $json.parties_involved[0] }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "10JrVakVkKNFLMF4N06BGahup6Hx7jHlc",
+          "mode": "list",
+          "cachedResultName": "Resume",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/10JrVakVkKNFLMF4N06BGahup6Hx7jHlc"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        16,
+        -16
+      ],
+      "id": "98eed56c-6c54-4176-b2cb-306f3395eb79",
+      "name": "Create file from text",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "JOrtswws2AGY5pEs",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "spreadsheet",
+        "title": "=Invoice Number : {{ $json.invoice_number }}",
+        "sheetsUi": {
+          "sheetValues": [
+            {
+              "title": "=Vendor {{ $json.buyer }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        16,
+        128
+      ],
+      "id": "b67d1de9-f9c4-4b9c-8b54-5b9cef3d6772",
+      "name": "Create spreadsheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "zWIL739FAveUYrsB",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Mistral Cloud Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Create file from text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create spreadsheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create spreadsheet": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "af4cb694-3482-4923-89d6-4e56925e7297",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0193468748c09c94a373dde596fbde0da261c49cfb43c059164e213e9db1028e"
+  },
+  "id": "CNBndV7X2ZCW299d",
+  "tags": []
+}
